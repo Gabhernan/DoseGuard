@@ -13,7 +13,7 @@ Raspberry Pi Pico W (MicroPython) firmware, hardware state machine, and Google A
 ![DoseGuard State Diagram](docs/diagrams/doseguardstate.svg)
 
 ### Sequence Diagram
-![DoseGuard Sequence Diagram](docs/diagrams/sequence_diagram.png)
+![DoseGuard Sequence Diagram](docs/diagrams/SequenceDiagram.svg)
 
 ---
 
