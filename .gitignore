@@ -1,0 +1,15 @@
+# Local Pico config containing real Wi-Fi credentials, API token, Apps Script URL, and Healthchecks UUID
+config.py
+firmware/config.py
+pico/config.py
+
+# Runtime JSON state files written on Pico W flash
+schedule.json
+pillmeter.json
+syncstate.json
+logqueue.json
+
+# Python / Thonny / macOS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store

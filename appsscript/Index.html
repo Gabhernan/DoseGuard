@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Medication Dose Tracker — Caregiver Portal</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1a73e8;
+      --primary-dark: #1558b0;
+      --green: #1e8e3e;
+      --green-bg: #e6f4ea;
+      --yellow: #f9ab00;
+      --red: #d93025;
+      --red-bg: #fce8e6;
+      --border: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .user-pill {
+      background: #e8f0fe;
+      color: var(--primary-dark);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card { margin-bottom: 18px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-val { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+    .row-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+    }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { filter: brightness(0.92); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--red-bg); color: var(--red); padding: 6px 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #eee;
+    }
+    .badge-ok { background: var(--green-bg); color: var(--green); }
+    .badge-warn { background: #fef7e0; color: #b06000; }
+    .badge-bad { background: var(--red-bg); color: var(--red); }
+    #toast {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .toast-ok { background: var(--green-bg); color: var(--green); }
+    .toast-err { background: var(--red-bg); color: var(--red); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Smart Medication Dose Tracker</h1>
+      <div style="font-size:0.85rem; color:var(--muted);">
+        Schedule Version: <strong id="verNum">-</strong> &nbsp;|&nbsp;
+        Refill Counter: <strong id="refillNum">-</strong> &nbsp;|&nbsp;
+        <a id="sheetLink" href="#" target="_blank">Open Google Sheet</a>
+      </div>
+    </div>
+    <div class="row-flex" style="align-items:center;">
+      <span class="user-pill" id="userBadge">Signed in via Google</span>
+      <button class="btn-green" onclick="handleRefilled()">Mark Refilled (Reset 3 Doses)</button>
+      <button class="btn-outline" onclick="loadData()">Refresh</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <!-- Summary Cards (Last 7 Days) -->
+  <div class="grid">
+    <div class="stat-card">
+      <div class="stat-label">Taken On Time (7d)</div>
+      <div class="stat-val" id="statOnTime" style="color:var(--green);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Taken Late (7d)</div>
+      <div class="stat-val" id="statLate" style="color:#b06000;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Confirm Missed (7d)</div>
+      <div class="stat-val" id="statConfirmMissed" style="color:#b06000;">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Missed Doses (7d)</div>
+      <div class="stat-val" id="statMissed" style="color:var(--red);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Wrong-Time Opens (7d)</div>
+      <div class="stat-val" id="statWrongTime" style="color:var(--red);">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Target Refill Date</div>
+      <div class="stat-val" id="statRefillDate" style="font-size:1.15rem;">Not set</div>
+    </div>
+  </div>
+
+  <!-- Schedule Editor -->
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.15rem;">Medication Schedule Configuration</h2>
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:-6px;">
+      Assign each scheduled dose time to Compartment Box 1, 2, or 3 with its own grace window.
+      In <strong>DEMO_MODE</strong> on the Pico, 1 grace minute = 1 second.
+    </p>
+
+    <div class="row-flex" style="margin-bottom:14px;">
+      <div>
+        <label for="refillDate">Refill Date</label>
+        <input type="date" id="refillDate" />
+      </div>
+      <div style="flex:1; min-width:220px;">
+        <label for="caregiverEmails">Caregiver Alert Email(s) (comma-separated)</label>
+        <input type="text" id="caregiverEmails" style="width:100%;" placeholder="caregiver@gmail.com" />
+      </div>
+      <div>
+        <label for="editorName">Your Name (for Audit Log)</label>
+        <input type="text" id="editorName" placeholder="e.g., Gabriella" />
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Dose Time (24h HH:MM)</th>
+          <th>Compartment Box</th>
+          <th>Medications</th>
+          <th>Grace Window (min)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="slotsBody"></tbody>
+    </table>
+
+    <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn-outline" onclick="addSlotRow()">+ Add Dose Time</button>
+      <button class="btn-primary" onclick="handleSaveSchedule()">Save Schedule &amp; Sync Pico</button>
+    </div>
+  </div>
+
+  <!-- Recent Dose Log Summary -->
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.15rem;">Recent Dose &amp; Event Log (Latest 15)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Logged At</th>
+          <th>Type</th>
+          <th>Status / Event</th>
+          <th>Medications</th>
+          <th>Scheduled</th>
+          <th>Actual</th>
+          <th>Mins Late</th>
+        </tr>
+      </thead>
+      <tbody id="logsBody"></tbody>
+    </table>
+  </div>
+
+  <!-- Audit Log -->
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.15rem;">Caregiver Audit Log (Who Changed What)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Who</th>
+          <th>Action</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody id="auditBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  /**
+   * Show a temporary green success or red error banner at the top of the page.
+   * Used after saving a schedule, clicking Refilled, or if a server call fails.
+   */
+  function showToast(msg, isError) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = isError ? "toast-err" : "toast-ok";
+    el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 4500);
+  }
+
+  /**
+   * Pick the badge CSS class color for a dose status or alert event name.
+   * Returns "badge-ok", "badge-warn", or "badge-bad" for styling the log table.
+   */
+  function statusBadgeClass(status) {
+    if (status === "on_time" || status === "refilled") return "badge-ok";
+    if (status === "late" || status === "confirmation_missed" || status === "refill_needed") return "badge-warn";
+    return "badge-bad";
+  }
+
+  /**
+   * Add one editable dose slot row (time, box 1..3, meds, grace window) to the table.
+   * Called when loading saved slots or when the user clicks "+ Add Dose Time".
+   */
+  function addSlotRow(slot) {
+    const s = slot || { time: "08:00", box: 1, meds: "", graceMinutes: 30 };
+    const tr = document.createElement("tr");
+    const timeShort = String(s.time || "08:00").slice(0, 8);
+    tr.innerHTML = `
+      <td><input type="time" step="1" class="slot-time" value="${timeShort}" required /></td>
+      <td>
+        <select class="slot-box">
+          <option value="1" ${Number(s.box) === 1 ? "selected" : ""}>Box 1 (GP26)</option>
+          <option value="2" ${Number(s.box) === 2 ? "selected" : ""}>Box 2 (GP27)</option>
+          <option value="3" ${Number(s.box) === 3 ? "selected" : ""}>Box 3 (GP28)</option>
+        </select>
+      </td>
+      <td><input type="text" class="slot-meds" value="${String(s.meds || "").replace(/"/g, "&quot;")}" style="width:100%;" placeholder="Aspirin 81mg, Vitamin D" /></td>
+      <td><input type="number" class="slot-grace" min="1" max="240" value="${Number(s.graceMinutes || 30)}" style="width:90px;" /></td>
+      <td><button type="button" class="btn-danger" onclick="this.closest('tr').remove()">Remove</button></td>
+    `;
+    document.getElementById("slotsBody").appendChild(tr);
+  }
+
+  /**
+   * Fill summary cards, recent Dose Log, Audit Log, and optionally the schedule form.
+   * Skips overwriting form inputs when preserveForm is true during 15s auto-refresh.
+   */
+  function renderDashboard(data, preserveForm) {
+    document.getElementById("userBadge").textContent = "User: " + (data.userEmail || "Caregiver");
+    document.getElementById("verNum").textContent = data.version;
+    document.getElementById("refillNum").textContent = data.refillCount;
+    document.getElementById("sheetLink").href = data.sheetUrl || "#";
+
+    const w = data.summaryWeek || {};
+    document.getElementById("statOnTime").textContent = w.onTime || 0;
+    document.getElementById("statLate").textContent = w.late || 0;
+    document.getElementById("statConfirmMissed").textContent = w.confirmMissed || 0;
+    document.getElementById("statMissed").textContent = w.missed || 0;
+    document.getElementById("statWrongTime").textContent = w.wrongTime || 0;
+    document.getElementById("statRefillDate").textContent = data.refillDate || "Not set";
+
+    if (!preserveForm) {
+      document.getElementById("refillDate").value = data.refillDate || "";
+      document.getElementById("caregiverEmails").value = data.caregiverEmails || "";
+      const slotsBody = document.getElementById("slotsBody");
+      slotsBody.innerHTML = "";
+      if (data.slots && data.slots.length > 0) {
+        data.slots.forEach(s => addSlotRow(s));
+      } else {
+        addSlotRow();
+      }
+    }
+
+    const logsBody = document.getElementById("logsBody");
+    logsBody.innerHTML = (data.recentLogs || []).map(l => `
+      <tr>
+        <td>${l.loggedAt}</td>
+        <td>${l.type}</td>
+        <td><span class="badge ${statusBadgeClass(l.status)}">${l.status}</span></td>
+        <td>${l.meds || "-"}</td>
+        <td>${l.scheduledTime || "-"}</td>
+        <td>${l.actualTime || "-"}</td>
+        <td>${l.minsLate || 0}</td>
+      </tr>
+    `).join("") || "<tr><td colspan='7'>No dose logs recorded yet.</td></tr>";
+
+    const auditBody = document.getElementById("auditBody");
+    auditBody.innerHTML = (data.recentAudit || []).map(a => `
+      <tr>
+        <td>${a.timestamp}</td>
+        <td>${a.who}</td>
+        <td><strong>${a.action}</strong></td>
+        <td>${a.details}</td>
+      </tr>
+    `).join("") || "<tr><td colspan='4'>No caregiver edits recorded yet.</td></tr>";
+  }
+
+  /**
+   * Ask Apps Script for the latest dashboard stats and logs via google.script.run.
+   * Called on page startup, manual Refresh clicks, and every 15 seconds automatically.
+   */
+  function loadData(preserveForm) {
+    google.script.run
+      .withSuccessHandler(data => renderDashboard(data, !!preserveForm))
+      .withFailureHandler(err => {
+        if (!preserveForm) showToast("Failed to load data: " + err.message, true);
+      })
+      .getDashboardData();
+  }
+
+  /**
+   * Collect all form rows, refill date, and caregiver emails and save them to Apps Script.
+   * Called when clicking "Save Schedule & Sync Pico" so the Pico receives the new version.
+   */
+  function handleSaveSchedule() {
+    const rows = document.querySelectorAll("#slotsBody tr");
+    const slots = [];
+    rows.forEach(r => {
+      const timeVal = r.querySelector(".slot-time").value;
+      if (timeVal) {
+        slots.push({
+          time: timeVal.length === 5 ? timeVal + ":00" : timeVal,
+          box: Number(r.querySelector(".slot-box").value),
+          meds: r.querySelector(".slot-meds").value,
+          graceMinutes: Number(r.querySelector(".slot-grace").value || 30)
+        });
+      }
+    });
+
+    const payload = {
+      slots: slots,
+      refillDate: document.getElementById("refillDate").value,
+      caregiverEmails: document.getElementById("caregiverEmails").value,
+      editorName: document.getElementById("editorName").value
+    };
+
+    google.script.run
+      .withSuccessHandler(data => {
+        renderDashboard(data);
+        showToast("Schedule saved (v" + data.version + "). Pico will update on its next poll!", false);
+      })
+      .withFailureHandler(err => showToast("Save failed: " + err.message, true))
+      .saveSchedule(payload);
+  }
+
+  /**
+   * Tell Apps Script the caregiver refilled the box so the Pico resets to 3 full doses.
+   * Called when clicking "Mark Refilled (Reset 3 Doses)".
+   */
+  function handleRefilled() {
+    const editorName = document.getElementById("editorName").value;
+    google.script.run
+      .withSuccessHandler(data => {
+        renderDashboard(data);
+        showToast("Refill recorded (#" + data.refillCount + "). Pico will reset PillMeter to 3 doses!", false);
+      })
+      .withFailureHandler(err => showToast("Refill failed: " + err.message, true))
+      .markRefilled(editorName);
+  }
+
+  loadData(false);
+  setInterval(() => loadData(true), 15000);
+</script>
+</body>
+</html>
