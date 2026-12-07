@@ -27,9 +27,9 @@ LDR3_PIN = 28  # Compartment 3 (ADC2)
 # Set LDR_LOW_ACTIVE = True when 10k resistor goes to 3.3V and LDR goes to AGND
 # (brighter light -> lower ADC value -> tripped below threshold).
 LDR_LOW_ACTIVE = True
-LDR1_THRESHOLD = 30000
-LDR2_THRESHOLD = 30000
-LDR3_THRESHOLD = 30000
+LDR1_THRESHOLD = 1300
+LDR2_THRESHOLD = 1300
+LDR3_THRESHOLD = 1300
 
 # ==================== WI-FI & TIMEZONE ====================
 WIFI_SSID = "YOUR_WIFI_SSID"
